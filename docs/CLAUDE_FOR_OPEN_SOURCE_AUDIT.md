@@ -26,15 +26,15 @@ work.
 
 | Route | Current evidence | Assessment |
 | --- | --- | --- |
-| Maintainer/library author | This is a native desktop application with twelve workspace crates, all at `0.1.0`; no published release, package-registry download history, or dependent-repository evidence was found. | **Not evidenced** |
+| Maintainer/library author | This is a native desktop application with twelve workspace crates, all at `0.1.0`; one public release now exists, but no package-registry download history or dependent-repository evidence is present. | **Not evidenced** |
 | Core contributor | This route depends on the maintainer's personal status in a recognized foundation/language project, not on Airlock's code. | **Cannot determine from this repo** |
 | Active contributor | This repository has no merged pull requests visible in its GitHub PR collection. Contributions to repositories the maintainer does not own must be audited from the maintainer's GitHub activity. | **Not evidenced here** |
 | Community builder | Local Git history has 40 commits and one author; GitHub reports no merged PRs for this repo, so there is no evidence of 20 external contributors with merged PRs in the last 12 months. | **Not met by current repo evidence** |
-| Critical infrastructure | The repo is public, but has one commit author, zero tags, zero releases, an unprotected `main` branch, and no visible OpenSSF criticality result. | **Not evidenced; likely not yet** |
+| Critical infrastructure | The repo is public with one observed commit author, one tag, one release, protected `main`, and a green OpenSSF Scorecard workflow. No OpenSSF criticality score or ecosystem-dependency evidence is established. | **Not evidenced; likely not yet** |
 
 Repository observations are a snapshot, not a claim about the maintainer's complete GitHub
 history. The public repository is [here](https://github.com/rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE),
-with [no published releases](https://github.com/rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE/releases)
+with [one published release](https://github.com/rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE/releases/tag/v0.1.0)
 and [no visible pull requests](https://github.com/rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE/pulls).
 
 ## P0 blockers before using Airlock as evidence
@@ -72,15 +72,14 @@ contradict the project's own invariants.
   cannot become success or plaintext secret output.
 - Update the wiring audit and handoff state from a fresh desktop click-through; remove stale
   claims rather than adding optimistic status language.
-- Make CI build the full Rust workspace, including the desktop crate, rather than relying on an
-  excluded desktop workaround. This is now present in `.github/workflows/ci.yml`.
-- Add a reproducible release workflow and publish a real, manually verified `v0.1.0` (or the
-  next honest version) with checksums and installation instructions. A tag is evidence of
-  maintenance, not evidence of adoption by itself.
-- Add dependency update and OpenSSF Scorecard workflows. The workflows now exist in this
-  checkout; they still need a green run on the public default branch. Scorecard improves security
-  transparency but is not the same thing as the program's OpenSSF criticality score; do not
-  claim one as the other.
+- Keep CI split into a Rust library test gate and a dedicated native desktop build gate; both are
+  green on the release commit, and local verification still runs `cargo test --workspace`.
+- Add a reproducible release workflow and publish a real, manually verified `v0.1.0` with checksums
+  and installation instructions. The release is now public; the tag is evidence of maintenance,
+  not evidence of adoption by itself.
+- Add dependency update and OpenSSF Scorecard workflows. They now have green public runs on the
+  release commit. Scorecard improves security transparency but is not the same thing as the
+  program's OpenSSF criticality score; do not claim one as the other.
 
 ### Phase 2 — real users and real maintainership
 
@@ -131,7 +130,7 @@ the next cycle on release quality and community activity, then re-apply with a s
 - [ ] Public repository identity, README, CI, SECURITY.md, and contribution links are correct.
 - [ ] P0 fallback/success issues fixed and covered by tests.
 - [ ] Desktop build and north-star flow verified on a clean environment.
-- [ ] First tagged release published with checksums and installation path.
+- [x] First tagged release published with checksums and installation path.
 - [ ] Release downloads, dependents, package downloads, external contributors, and merged PRs
       measured over a stated period; no estimates presented as facts.
 - [ ] OpenSSF criticality score checked separately from OpenSSF Scorecard.

@@ -2,8 +2,9 @@
 
 **Last reviewed:** 2026-12-13  
 **Target:** first public Linux release, version `0.1.0`  
-**Current decision:** NOT READY — release infrastructure is present, but no tagged release has
-passed it yet.
+**Current decision:** CONDITIONALLY READY — `v0.1.0` is published with verified CI, security,
+Scorecard, checksums, `.deb`, and `.AppImage` evidence. Fresh-machine installation and controlled
+desktop click-through evidence remain open.
 
 This is an evidence checklist for the native desktop application. A checkbox is only complete
 when the linked command, CI run, or GitHub source proves it. “The code exists” is not release
@@ -16,10 +17,9 @@ evidence.
 - [x] Rust tests: `cargo test --workspace`
 - [x] UI tests: `cd src-ui && npm test`
 - [x] UI build: `cd src-ui && npm run build`
-- [ ] Desktop crate build in GitHub Actions: `.github/workflows/ci.yml` added; first green run
-      is still required.
-- [ ] Linux bundle build: `.github/workflows/release.yml` added; first tag-triggered green run
-      is still required.
+- [x] Desktop crate build in GitHub Actions: the `Tauri Desktop Build` job is green on the
+      release commit.
+- [x] Linux bundle build: the tag-triggered `Release Airlock` run is green for `v0.1.0`.
 - [ ] Production dependency audit: `cd src-ui && npm audit --omit=dev` is currently clean on
       this checkout; keep it as a CI/release check.
 - [x] Cargo dependency audit: `cargo audit` passes on this checkout with zero vulnerabilities;
@@ -28,14 +28,17 @@ evidence.
 
 ## Release evidence
 
-- [ ] `src-tauri/tauri.conf.json` version, release tag, and generated bundle version match.
-- [ ] A signed or otherwise verified commit is tagged `v0.1.0`.
-- [ ] GitHub Actions CI is green for that tag.
-- [ ] Linux `.deb` and `.AppImage` artifacts are attached to the GitHub release.
+- [x] `src-tauri/tauri.conf.json` version, release tag, and generated bundle version match.
+- [x] An annotated, CI-verified commit is tagged `v0.1.0`; this is not claimed as a cryptographic
+      signature.
+- [x] GitHub Actions CI, dependency security, and OpenSSF Scorecard are green for the tagged
+      commit.
+- [x] Linux `.deb` and `.AppImage` artifacts are attached to the GitHub release.
 - [ ] Fresh-machine installation and launch are recorded for the published artifacts.
-- [ ] Checksums are published beside the artifacts.
-- [ ] `CHANGELOG.md` contains the exact user-visible changes for the tag.
-- [ ] Release notes link to the known limitations and security policy.
+- [x] Checksums are published beside the artifacts.
+- [x] `CHANGELOG.md` contains the exact user-visible changes for the tag.
+- [x] Release notes identify the release artifacts, checksum file, known limitations, and security
+      policy.
 
 ## Security and trust evidence
 
@@ -46,8 +49,8 @@ evidence.
       Rust and npm checks pass, with the remaining warnings recorded rather than hidden.
 - [ ] Desktop click-through covers terminal, security remediation, vault unavailable state, and
       SSH/SFTP host-key trust against a controlled lab target.
-- [ ] GitHub branch protection, required CI checks, and CODEOWNERS are configured.
-- [ ] OpenSSF Scorecard has a first published result; it must not be described as an OpenSSF
+- [x] GitHub branch protection, required CI checks, and CODEOWNERS are configured.
+- [x] OpenSSF Scorecard has a green published workflow result; it is not described as an OpenSSF
       criticality score.
 
 ## Community evidence
@@ -59,13 +62,14 @@ evidence.
 - [x] Monthly source-system metrics workflow exists and uploads an immutable run artifact.
 - [ ] At least one outside issue or pull request is received and handled publicly.
 - [ ] At least one outside contributor has a merged pull request.
-- [ ] Release downloads and dependent repositories are measured from GitHub/package registries.
+- [x] Release downloads and dependent repositories are measured from GitHub/package registries;
+      the current snapshot records zero downloads and no dependent-repository claim is made.
 - [ ] Maintainer response-time evidence is collected from issue and PR timestamps.
 
 ## Go / no-go
 
-The first release is **NOT READY** until the automated desktop build, tagged bundle, fresh-machine
-install, security click-through, and release artifact checks are green. Community metrics are not
-required to publish a first release, but they must be reported honestly and separately from release
-quality. A release cannot manufacture Claude for Open Source eligibility; only real usage and
-contributions can do that.
+The automated desktop build, tagged bundle, security checks, and release artifact checks are green.
+The release remains **conditionally ready** until a clean-machine install and controlled desktop
+security/SSH/SFTP click-through are recorded. Community metrics are reported separately from
+release quality. A release cannot manufacture Claude for Open Source eligibility; only real usage
+and contributions can do that.

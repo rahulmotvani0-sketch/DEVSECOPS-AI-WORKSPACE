@@ -4,6 +4,10 @@ All notable changes to Airlock will be documented here.
 
 ## [Unreleased]
 
+No changes yet.
+
+## [0.1.0] - 2026-12-13
+
 ### Security and truthfulness
 
 - Removed fabricated remediation success after failed Tauri IPC calls.

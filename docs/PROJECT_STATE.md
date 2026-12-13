@@ -5,7 +5,7 @@ it on start and updates it before stopping. Keep it accurate over pretty. Newest
 top of each section.
 
 - **Last updated:** 2026-12-13 by Codex
-- **Current focus:** **Claude for Open Source readiness & pre-launch truthfulness** — eligibility audit, security-truth remediation, public metadata cleanup, release automation, dependency checks, and source-system evidence collection are complete in the working tree; next work is publishing and verifying the first real release plus controlled desktop SSH/SFTP evidence.
+- **Current focus:** **Claude for Open Source readiness & honest post-release evidence** — `v0.1.0` is public and the release/security/Scorecard gates are green; the remaining evidence is a clean-machine install and controlled desktop SSH/SFTP/security click-through.
 - **Decision in force:** expand to the v0.2 cockpit *before* public launch (owner's call);
   timebox it. Merge is open-source-first: reimplement Cosmic, install RDM+Cursor.
 
@@ -13,7 +13,9 @@ top of each section.
 
 ## ✅ DONE
 
-- **Claude for Open Source Program Eligibility Audit — DONE (Codex, 2026-12-13).** Added [`docs/CLAUDE_FOR_OPEN_SOURCE_AUDIT.md`](CLAUDE_FOR_OPEN_SOURCE_AUDIT.md) with current program criteria, repository evidence, application posture, P0 blockers, and an honest release/community plan. Snapshot: public repo, 40 commits/one local author/zero tags, no GitHub-visible PRs or releases, unprotected `main`, and no published Scorecard result. Code graph check found 1,894 nodes and 4,399 edges with no dangling/collapsed edges. The previously observed production `zod` audit finding is clean in the current lockfile; the new security workflow keeps that check repeatable.
+- **Claude for Open Source Program Eligibility Audit — DONE (Codex, 2026-12-13).** Added [`docs/CLAUDE_FOR_OPEN_SOURCE_AUDIT.md`](CLAUDE_FOR_OPEN_SOURCE_AUDIT.md) with current program criteria, repository evidence, application posture, P0 blockers, and an honest release/community plan. Initial snapshot was public repo, 40 commits/one local author/zero tags, no GitHub-visible PRs or releases, unprotected `main`, and no published Scorecard result. The current post-release snapshot is updated below and does not claim a program threshold.
+
+- **Public release, safeguards, and evidence refresh — DONE & VERIFIED (Codex, 2026-12-13).** Fixed CI-only keychain assumptions by routing unit-test vaults through the existing in-memory backend; split the public Rust test job from the dedicated Tauri desktop build; passed local fmt/Clippy/full workspace tests/UI tests/UI build/audit; and pushed `f9498d6`. Public checks for that exact commit are green: CI `49084937386`, dependency security `49084937432`, and Scorecard `49084937346`. Configured `main` protection with six required checks, one code-owner review, stale-review dismissal, conversation resolution, and force-push/deletion blocks. Published annotated tag `v0.1.0`; release run `49085380367` completed green with `.deb`, `.AppImage`, support AppImages, and `SHA256SUMS`. The source-system snapshot at 2026-12-13T08:20:36Z observes 1 release, 0 merged PRs, 0 open issues, 0 external contributors, and 0 asset downloads; these values are not eligibility claims. Remaining blocker: no clean-machine install or controlled desktop SSH/SFTP/security click-through has been recorded.
 
 - **Security-truth fallback remediation — DONE & VERIFIED (Codex, 2026-12-13).** Removed fabricated
   remediation success after failed `agent_approve` IPC, including local finding resolution; the
