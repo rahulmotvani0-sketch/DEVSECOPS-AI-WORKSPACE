@@ -1688,7 +1688,10 @@ mod tests {
         let temp_dir = std::env::temp_dir().join(format!("airlock-test-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&temp_dir).unwrap();
         let db_path = temp_dir.join("audit.db");
-        AirlockApi::new(db_path).unwrap()
+        let mut api = AirlockApi::new(db_path).unwrap();
+        // Unit tests must not depend on a desktop Secret Service being available on CI.
+        api.credential_vault = Arc::new(CredentialVault::new_in_memory("airlock-test-vault"));
+        api
     }
 
     fn test_api_with_conn_vault() -> (AirlockApi, std::path::PathBuf) {
