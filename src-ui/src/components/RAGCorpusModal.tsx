@@ -48,26 +48,10 @@ export const RAGCorpusModal: React.FC<RAGCorpusModalProps> = ({
     try {
       const docs = await invoke<Document[]>('rag_documents');
       setDocuments(docs);
-    } catch {
-      // Fallback sample for initial offline preview if backend empty
-      setDocuments([
-        {
-          id: 'doc-oomkill-runbook',
-          title: 'Kubernetes Pod OOMKill Remediation Runbook',
-          source: 'runbooks/k8s-oomkill-remediation.md',
-          content: 'When a container exits with Exit Code 137, it indicates an OOMKilled condition by the Linux kernel OOM killer. Immediate action: Inspect container memory limits in Deployment resource specs. Propose memory bump from 256Mi to 512Mi under human approval gate.',
-          created_at: new Date().toISOString(),
-          chunk_count: 2,
-        },
-        {
-          id: 'doc-checkout-arch',
-          title: 'Checkout API Architecture & Dependency Map',
-          source: 'docs/architecture/checkout-api.md',
-          content: 'checkout-api depends on payments-db (PostgreSQL) and redis-session-cache. Memory consumption spikes during order spike bursts. Recommended memory limits: 512Mi request, 1Gi limit.',
-          created_at: new Date().toISOString(),
-          chunk_count: 3,
-        },
-      ]);
+    } catch (err) {
+      console.warn('rag_documents unavailable:', err);
+      setDocuments([]);
+      setStatusMsg({ text: 'RAG backend unavailable. No sample documents were loaded.', type: 'info' });
     } finally {
       setLoading(false);
     }
@@ -101,20 +85,8 @@ export const RAGCorpusModal: React.FC<RAGCorpusModalProps> = ({
       await loadDocuments();
       setActiveTab('documents');
     } catch (err) {
-      // Simulated offline fallback
-      const fallbackDoc: Document = {
-        id: `doc-${Date.now()}`,
-        title: ingestTitle,
-        source: ingestSource,
-        content: ingestContent,
-        created_at: new Date().toISOString(),
-        chunk_count: Math.max(1, Math.ceil(ingestContent.length / 400)),
-      };
-      setDocuments((prev) => [fallbackDoc, ...prev]);
-      setStatusMsg({ text: `Document ingested into local session memory! (${String(err)})`, type: 'info' });
-      setIngestTitle('');
-      setIngestContent('');
-      setActiveTab('documents');
+      console.warn('rag_ingest unavailable:', err);
+      setStatusMsg({ text: 'RAG backend unavailable. The document was not ingested.', type: 'error' });
     } finally {
       setIsIngesting(false);
     }
@@ -129,22 +101,10 @@ export const RAGCorpusModal: React.FC<RAGCorpusModalProps> = ({
         limit: 4,
       });
       setQueryResults(results);
-    } catch {
-      // Fallback client-side keyword similarity
-      const q = testQuery.toLowerCase();
-      const hits: RetrievalResult[] = documents.flatMap((d, idx) => {
-        const matches = d.content.toLowerCase().includes(q.split(' ')[0] || 'oom');
-        return [
-          {
-            chunk_id: `chunk-${d.id}-${idx}`,
-            document_title: d.title,
-            text: d.content,
-            score: matches ? 0.892 : 0.451,
-            embedding_kind: 'Fallback',
-          },
-        ];
-      });
-      setQueryResults(hits);
+    } catch (err) {
+      console.warn('rag_query unavailable:', err);
+      setQueryResults([]);
+      setStatusMsg({ text: 'RAG backend unavailable. No retrieval results were produced.', type: 'error' });
     } finally {
       setIsQuerying(false);
     }

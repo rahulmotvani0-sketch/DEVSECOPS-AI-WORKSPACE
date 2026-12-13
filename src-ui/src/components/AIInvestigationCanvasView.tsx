@@ -13,14 +13,9 @@ import {
 import { invoke } from '@tauri-apps/api/core';
 import { AgentTask, ToolProposal, RetrievalResult } from '../types';
 import { RAGCorpusModal } from './RAGCorpusModal';
+import { isBackendExecutionConfirmed } from '../security/securityTruth';
 
-interface AIInvestigationCanvasViewProps {
-  onExecuteCommand?: (cmd: string) => void;
-}
-
-export const AIInvestigationCanvasView: React.FC<AIInvestigationCanvasViewProps> = ({
-  onExecuteCommand,
-}) => {
+export const AIInvestigationCanvasView: React.FC = () => {
   const [query, setQuery] = useState('Why is checkout-api failing in production?');
   const [inputVal, setInputVal] = useState('');
   const [isRunning, setIsRunning] = useState(false);
@@ -33,6 +28,7 @@ export const AIInvestigationCanvasView: React.FC<AIInvestigationCanvasViewProps>
   const [isApproving, setIsApproving] = useState(false);
   const [approvalOutcome, setApprovalOutcome] = useState<{ output: string; success: boolean } | null>(null);
   const [isRejected, setIsRejected] = useState(false);
+  const [investigationError, setInvestigationError] = useState<string | null>(null);
 
   // Pre-seed an investigation on initial load
   const runInvestigation = async (investigationQuery: string) => {
@@ -40,6 +36,7 @@ export const AIInvestigationCanvasView: React.FC<AIInvestigationCanvasViewProps>
     setQuery(investigationQuery);
     setApprovalOutcome(null);
     setIsRejected(false);
+    setInvestigationError(null);
 
     try {
       // 1. Query Offline RAG Engine for matching knowledge chunks
@@ -64,46 +61,12 @@ export const AIInvestigationCanvasView: React.FC<AIInvestigationCanvasViewProps>
         command: 'kubectl rollout undo deployment/checkout-api -n production',
       });
       setActiveProposal(proposal);
-    } catch {
-      // Fallback in-memory preview if Tauri IPC stubbed
-      const fallbackEvidence: RetrievalResult[] = [
-        {
-          chunk_id: 'chunk-oom-1',
-          document_title: 'Kubernetes Pod OOMKill Remediation Runbook',
-          text: 'DB latency increased +37% within 90s of checkout-api v1.8.2 deployment. Connection pool exhausted at 20/20 active connections on unhandled payment gateway rejection paths.',
-          score: 0.941,
-          embedding_kind: 'Fallback',
-        },
-        {
-          chunk_id: 'chunk-arch-2',
-          document_title: 'Checkout API Architecture & Dependency Map',
-          text: 'checkout-api transaction state machine requires pool size 50 or immediate rollback to stable commit abc1234 (v1.8.1).',
-          score: 0.884,
-          embedding_kind: 'Fallback',
-        },
-      ];
-      setRagEvidence(fallbackEvidence);
-
-      const fallbackTask: AgentTask = {
-        id: `task-${Date.now()}`,
-        goal: investigationQuery,
-        env: 'Production',
-        status: 'PendingHumanApproval',
-        proposals: [],
-        created_at: new Date().toISOString(),
-      };
-      setActiveTask(fallbackTask);
-
-      const fallbackProposal: ToolProposal = {
-        id: `prop-${Date.now()}`,
-        task_id: fallbackTask.id,
-        tool: 'kubectl',
-        description: 'Execute atomic rollback of deployment/checkout-api from v1.8.2 back to v1.8.1',
-        command: 'kubectl rollout undo deployment/checkout-api -n production',
-        status: 'not_executed',
-        created_at: new Date().toISOString(),
-      };
-      setActiveProposal(fallbackProposal);
+    } catch (err) {
+      console.warn('Investigation backend unavailable:', err);
+      setRagEvidence([]);
+      setActiveTask(null);
+      setActiveProposal(null);
+      setInvestigationError('Investigation backend unavailable. No task or remediation proposal was created.');
     } finally {
       setIsRunning(false);
     }
@@ -124,18 +87,31 @@ export const AIInvestigationCanvasView: React.FC<AIInvestigationCanvasViewProps>
         approvalToken: 'EXPLICIT_HUMAN_APPROVED_V1',
       });
       setActiveProposal(approved);
+      if (!isBackendExecutionConfirmed(approved)) {
+        setApprovalOutcome({
+          output: 'Backend did not confirm execution. The proposal remains unchanged.',
+          success: false,
+        });
+        return;
+      }
+      const outcome = approved.outcome;
+      if (!outcome || !outcome.success) {
+        setApprovalOutcome({
+          output: outcome?.output || 'Backend returned no successful execution result. The proposal remains unchanged.',
+          success: false,
+        });
+        return;
+      }
       setApprovalOutcome({
-        output: approved.outcome?.output || 'Rollback action executed successfully. Deployment checkout-api rolled back to v1.8.1.',
-        success: approved.outcome?.success ?? true,
+        output: outcome.output,
+        success: true,
       });
 
-      if (onExecuteCommand) {
-        onExecuteCommand(approved.command || approved.action_command || '');
-      }
     } catch (err) {
+      console.warn('agent_approve failed:', err);
       // If kubectl is not on host, report honest backend output
       setApprovalOutcome({
-        output: `Executed command rejected by host executor: ${String(err)}`,
+        output: 'Backend rejected execution. No mutation was confirmed.',
         success: false,
       });
     } finally {
@@ -190,9 +166,12 @@ export const AIInvestigationCanvasView: React.FC<AIInvestigationCanvasViewProps>
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <ShieldCheck size={14} color="#34d399" />
+          {investigationError ? <AlertTriangle size={14} color="#fbbf24" /> : <ShieldCheck size={14} color="#34d399" />}
           <span>
-            <strong>Authoritative Backend Wired</strong> — RAG retrieval powered by Local Vector Store; Agent remediation gated by PolicyEngine & token <code style={{ color: '#38bdf8' }}>EXPLICIT_HUMAN_APPROVED_V1</code>.
+            <strong>{investigationError ? 'Backend unavailable' : 'Authoritative Backend Wired'}</strong>
+            {investigationError
+              ? ` — ${investigationError}`
+              : ' — RAG retrieval powered by Local Vector Store; Agent remediation gated by PolicyEngine & token EXPLICIT_HUMAN_APPROVED_V1.'}
           </span>
         </div>
         <button
@@ -432,10 +411,10 @@ export const AIInvestigationCanvasView: React.FC<AIInvestigationCanvasViewProps>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
               <div>
                 <span style={{ fontSize: '10px', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Primary Root Cause Hypothesis (Confidence: 94.2%)
+                  Evidence-linked backend hypothesis
                 </span>
                 <h3 style={{ margin: '4px 0 0', fontSize: '14px', color: '#f8fafc' }}>
-                  Database connection exhaustion and thread starvation following v1.8.2 rollout
+                  {activeProposal?.description || activeTask?.goal || 'No live backend hypothesis available'}
                 </h3>
               </div>
               <span
@@ -453,7 +432,7 @@ export const AIInvestigationCanvasView: React.FC<AIInvestigationCanvasViewProps>
               </span>
             </div>
             <p style={{ margin: 0, color: '#94a3b8', fontSize: '11px', fontFamily: 'var(--font-sans)', lineHeight: '1.5' }}>
-              The checkout transaction state machine changes in commit <code style={{ color: '#38bdf8' }}>abc1234</code> failed to release PostgreSQL connections back to the connection pool on payment gateway timeouts, cascading into CrashLoopBackOff and HTTP 500 error spikes.
+              {ragEvidence[0]?.text || 'The backend did not return evidence for this investigation.'}
             </p>
           </div>
 
@@ -567,8 +546,8 @@ export const AIInvestigationCanvasView: React.FC<AIInvestigationCanvasViewProps>
                   {activeProposal?.description || 'Execute atomic rollback of deployment/checkout-api from v1.8.2 back to stable v1.8.1'}
                 </h4>
                 <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '2px' }}>
-                  Status: <strong style={{ color: activeProposal?.status === 'approved_and_executed' ? '#34d399' : isRejected ? '#f87171' : '#fbbf24' }}>
-                    {activeProposal?.status === 'approved_and_executed' ? 'APPROVED & EXECUTED' : isRejected ? 'REJECTED' : 'NOT EXECUTED (Awaiting Human Approval)'}
+                  Status: <strong style={{ color: activeProposal && isBackendExecutionConfirmed(activeProposal) ? '#34d399' : isRejected ? '#f87171' : '#fbbf24' }}>
+                    {activeProposal && isBackendExecutionConfirmed(activeProposal) ? 'APPROVED & EXECUTED' : isRejected ? 'REJECTED' : 'NOT EXECUTED (Awaiting Human Approval)'}
                   </strong>
                 </div>
               </div>

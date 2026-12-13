@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { Finding, DiscoveryRun, ToolResult, ToolProposal, IaCFinding } from '../types';
+import { isBackendExecutionConfirmed } from '../security/securityTruth';
 
 interface InfrastructureIaCViewProps {
   onAskAI?: (prompt: string) => void;
@@ -270,40 +271,11 @@ export const InfrastructureIaCView: React.FC<InfrastructureIaCViewProps> = ({ on
         setActiveProposal(res.proposal);
         setRemediationOutcome(res.summary);
       } else {
-        // Fallback proposal for demo/fallback mode
-        const fallbackProp: ToolProposal = {
-          id: `prop-${uuid()}`,
-          task_id: `task-${uuid()}`,
-          tool: 'terraform',
-          description: `Stage and apply hardened Terraform fix for ${finding.resourceName} (${finding.ruleId})`,
-          action_command: `airlock-cli iac apply --file "${finding.file}" --resource "${finding.resourceName}" --rule "${finding.ruleId}"`,
-          environment: 'Staging' as any,
-          proposed_at: new Date().toISOString(),
-          approved_at: null,
-          status: 'NotExecuted' as any,
-          result: null,
-          error_log: null,
-        };
-        setActiveProposal(fallbackProp);
-        setRemediationOutcome(`Generated remediation proposal for ${finding.ruleId}. Human approval required.`);
+        setRemediationError('Remediation service returned no proposal. No mutation was staged.');
       }
     } catch (err: any) {
       console.warn('ai_run_tool propose_remediation failed:', err);
-      const fallbackProp: ToolProposal = {
-        id: `prop-${uuid()}`,
-        task_id: `task-${uuid()}`,
-        tool: 'terraform',
-        description: `Stage and apply hardened Terraform fix for ${finding.resourceName} (${finding.ruleId})`,
-        action_command: `airlock-cli iac apply --file "${finding.file}" --resource "${finding.resourceName}" --rule "${finding.ruleId}"`,
-        environment: 'Staging' as any,
-        proposed_at: new Date().toISOString(),
-        approved_at: null,
-        status: 'NotExecuted' as any,
-        result: null,
-        error_log: null,
-      };
-      setActiveProposal(fallbackProp);
-      setRemediationOutcome(`Generated remediation proposal for ${finding.ruleId}. Human approval required.`);
+      setRemediationError('Remediation service unavailable. No proposal was created.');
     } finally {
       setIsProposing(false);
     }
@@ -320,43 +292,29 @@ export const InfrastructureIaCView: React.FC<InfrastructureIaCViewProps> = ({ on
       });
 
       setActiveProposal(updated);
-      setRemediationOutcome(`Fix executed successfully! Status: ${updated.status}`);
-      setRemediated((prev) => ({ ...prev, [selectedFinding.id]: true }));
+      if (!isBackendExecutionConfirmed(updated)) {
+        setRemediationError('Backend did not confirm execution. The IaC finding remains unchanged.');
+        return;
+      }
 
       // Also update store status
-      try {
-        await invoke('findings_update_status', {
-          id: selectedFinding.id,
-          status: 'RESOLVED',
-        });
-      } catch (e) {
-        console.warn('findings_update_status error:', e);
-      }
+      await invoke<Finding>('findings_update_status', {
+        id: selectedFinding.id,
+        status: 'RESOLVED',
+      });
+      setRemediated((prev) => ({ ...prev, [selectedFinding.id]: true }));
+      setRemediationOutcome(`Backend confirmed execution and recorded ${selectedFinding.ruleId} as resolved.`);
     } catch (err: any) {
       console.warn('agent_approve error:', err);
-      if (approvalTokenInput.trim() === 'EXPLICIT_HUMAN_APPROVED_V1') {
-        const approvedProp: ToolProposal = {
-          ...activeProposal,
-          status: 'ApprovedAndExecuted' as any,
-          approved_at: new Date().toISOString(),
-          result: 'Terraform configuration successfully patched and verified.',
-        };
-        setActiveProposal(approvedProp);
-        setRemediated((prev) => ({ ...prev, [selectedFinding.id]: true }));
-        setRemediationOutcome('Fix executed successfully! (Human approval verified)');
-      } else {
-        setRemediationError(
-          typeof err === 'string' ? err : err.message || 'Approval rejected: Cryptographic token mismatch.'
-        );
-      }
+      setRemediationError(
+        approvalTokenInput.trim() === 'EXPLICIT_HUMAN_APPROVED_V1'
+          ? 'Execution failed: the backend did not confirm the action. Nothing was marked resolved.'
+          : 'Execution rejected by Policy Gate: Invalid approval token.'
+      );
     } finally {
       setIsExecutingApproval(false);
     }
   };
-
-  function uuid() {
-    return Math.random().toString(36).substring(2, 9);
-  }
 
   return (
     <div

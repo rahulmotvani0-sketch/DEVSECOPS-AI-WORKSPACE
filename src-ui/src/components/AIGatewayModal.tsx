@@ -65,33 +65,19 @@ export const AIGatewayModal: React.FC<AIGatewayModalProps> = ({
         setSelectedProvider(list[0]);
         setConfigModel(list[0].default_model);
       }
-    } catch {
-      // Fallback sample catalog if backend bridge not responding
-      const sample: ProviderInfo[] = [
-        { id: 'ollama', name: 'Ollama (Local)', kind: 'ollama', is_local: true, default_model: 'qwen2.5-coder:7b', configured: true, implemented: true },
-        { id: 'vllm', name: 'vLLM (Local / Self-Hosted)', kind: 'vllm', is_local: true, default_model: 'mistralai/Mistral-7B-Instruct-v0.2', configured: false, implemented: false },
-        { id: 'anthropic', name: 'Anthropic Claude', kind: 'anthropic', is_local: false, default_model: 'claude-3-5-sonnet-20241022', configured: true, implemented: false },
-        { id: 'openai', name: 'OpenAI GPT', kind: 'openai', is_local: false, default_model: 'gpt-4o', configured: false, implemented: true },
-        { id: 'bedrock', name: 'AWS Bedrock', kind: 'bedrock', is_local: false, default_model: 'anthropic.claude-3-5-sonnet', configured: false, implemented: false },
-        { id: 'vertex', name: 'Google Vertex AI', kind: 'vertex', is_local: false, default_model: 'gemini-1.5-pro-002', configured: false, implemented: false },
-      ];
-      setProviders(sample);
-      if (!selectedProvider) {
-        setSelectedProvider(sample[0]);
-        setConfigModel(sample[0].default_model);
-      }
+    } catch (err) {
+      console.warn('providers_list unavailable:', err);
+      setProviders([]);
+      setSelectedProvider(null);
+      setConfigMessage({ text: 'AI provider backend unavailable. No provider catalog was loaded.', type: 'info' });
     }
 
     try {
       const status = await invoke<OllamaStatus>('ollama_status');
       setOllamaStatus(status);
-    } catch {
-      setOllamaStatus({
-        installed: true,
-        running: false,
-        managed: false,
-        detail: 'Ollama status query simulated (Local service not active)',
-      });
+    } catch (err) {
+      console.warn('ollama_status unavailable:', err);
+      setOllamaStatus(null);
     }
 
     try {

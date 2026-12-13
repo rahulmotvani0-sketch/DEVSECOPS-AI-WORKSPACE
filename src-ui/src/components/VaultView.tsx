@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import {
+  AlertTriangle,
   Shield,
   Key,
   Lock,
@@ -26,58 +27,15 @@ import {
   EnvironmentTier,
 } from '../types';
 import { VaultSecretModal } from './VaultSecretModal';
+import {
+  UNAVAILABLE_VAULT_STATUS,
+  VAULT_UNAVAILABLE_MESSAGE,
+} from '../security/securityTruth';
 
 interface VaultViewProps {
   currentEnv?: EnvironmentTier;
   onUseInConnection?: (secretId: string, secretName: string) => void;
 }
-
-const MOCK_SECRETS: VaultSecretMetadata[] = [
-  {
-    id: 'vault-sec-01',
-    name: 'AWS EC2 Production Key (PEM)',
-    kind: 'ssh_key',
-    service: 'aws-us-east-1',
-    username: 'ec2-user',
-    env_tier: 'Production',
-    tags: ['aws', 'ec2', 'bastion', 'ssh'],
-    created_at: '2026-09-20T10:15:00Z',
-    updated_at: '2026-09-21T08:30:00Z',
-  },
-  {
-    id: 'vault-sec-02',
-    name: 'Production DB Postgres Admin',
-    kind: 'password',
-    service: 'db-postgres-prod',
-    username: 'postgres',
-    env_tier: 'Production',
-    tags: ['database', 'postgres', 'prod'],
-    created_at: '2026-09-18T14:20:00Z',
-    updated_at: '2026-09-18T14:20:00Z',
-  },
-  {
-    id: 'vault-sec-03',
-    name: 'Anthropic Cloud API Key',
-    kind: 'api_token',
-    service: 'anthropic.com',
-    username: 'sre-team',
-    env_tier: 'Local',
-    tags: ['ai', 'anthropic', 'api'],
-    created_at: '2026-09-19T09:00:00Z',
-    updated_at: '2026-09-20T11:45:00Z',
-  },
-  {
-    id: 'vault-sec-04',
-    name: 'Internal Ingress TLS Certificate',
-    kind: 'certificate',
-    service: 'k8s-ingress.internal',
-    username: null,
-    env_tier: 'Staging',
-    tags: ['k8s', 'tls', 'staging'],
-    created_at: '2026-09-17T12:00:00Z',
-    updated_at: '2026-09-17T12:00:00Z',
-  },
-];
 
 export const VaultView: React.FC<VaultViewProps> = ({ currentEnv: _currentEnv = 'Production', onUseInConnection }) => {
   const [secrets, setSecrets] = useState<VaultSecretMetadata[]>([]);
@@ -99,6 +57,10 @@ export const VaultView: React.FC<VaultViewProps> = ({ currentEnv: _currentEnv = 
   const [revealingId, setRevealingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [vaultError, setVaultError] = useState<string | null>(null);
+
+  const vaultState = vaultError ? 'Unavailable' : vaultStatus.locked ? 'Locked' : 'Active';
+  const vaultAvailable = !vaultError && !vaultStatus.locked;
 
   const fetchVaultData = async () => {
     setLoading(true);
@@ -109,15 +71,11 @@ export const VaultView: React.FC<VaultViewProps> = ({ currentEnv: _currentEnv = 
       ]);
       setVaultStatus(statusRes);
       setSecrets(listRes);
+      setVaultError(null);
     } catch {
-      // Browser dev / fallback mode
-      setVaultStatus({
-        locked: false,
-        active_vault: 'OS Keychain (System Keyring)',
-        cipher: 'OS-Keyring / AES-256-GCM',
-        secrets_count: MOCK_SECRETS.length,
-      });
-      setSecrets(MOCK_SECRETS);
+      setVaultStatus(UNAVAILABLE_VAULT_STATUS);
+      setSecrets([]);
+      setVaultError(VAULT_UNAVAILABLE_MESSAGE);
     } finally {
       setLoading(false);
     }
@@ -134,21 +92,8 @@ export const VaultView: React.FC<VaultViewProps> = ({ currentEnv: _currentEnv = 
       setTimeout(() => setStatusMessage(null), 4000);
       await fetchVaultData();
     } catch (err) {
-      // Browser fallback simulation
-      const newMeta: VaultSecretMetadata = {
-        id: req.id || `vault-sec-${Date.now()}`,
-        name: req.name,
-        kind: req.kind,
-        service: req.service,
-        username: req.username,
-        env_tier: req.env_tier,
-        tags: req.tags,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-      setSecrets((prev) => [newMeta, ...prev.filter((s) => s.id !== newMeta.id)]);
-      setStatusMessage(`Saved secret "${req.name}" to OS Keyring.`);
-      setTimeout(() => setStatusMessage(null), 4000);
+      console.warn('vault_store_secret failed:', err);
+      setVaultError('Credential vault unavailable. The secret was not stored.');
     }
   };
 
@@ -168,13 +113,7 @@ export const VaultView: React.FC<VaultViewProps> = ({ currentEnv: _currentEnv = 
       const rawSecret = await invoke<string>('vault_get_secret', { id });
       setRevealedSecrets((prev) => ({ ...prev, [id]: rawSecret }));
     } catch {
-      // Fallback
-      setRevealedSecrets((prev) => ({
-        ...prev,
-        [id]: id.includes('01')
-          ? '-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA0...\n-----END RSA PRIVATE KEY-----'
-          : 'P@ssw0rd_Secret_991823!',
-      }));
+      setVaultError('Credential vault unavailable. No secret was returned.');
     } finally {
       setRevealingId(null);
     }
@@ -186,7 +125,8 @@ export const VaultView: React.FC<VaultViewProps> = ({ currentEnv: _currentEnv = 
       try {
         text = await invoke<string>('vault_get_secret', { id });
       } catch {
-        text = 'super_secret_sample_value_123';
+        setVaultError('Credential vault unavailable. No secret was copied.');
+        return;
       }
     }
     if (text) {
@@ -206,7 +146,7 @@ export const VaultView: React.FC<VaultViewProps> = ({ currentEnv: _currentEnv = 
       setTimeout(() => setStatusMessage(null), 3000);
       await fetchVaultData();
     } catch {
-      setSecrets((prev) => prev.filter((s) => s.id !== id));
+      setVaultError('Credential vault unavailable. The secret was not deleted.');
     }
   };
 
@@ -305,9 +245,9 @@ export const VaultView: React.FC<VaultViewProps> = ({ currentEnv: _currentEnv = 
                   fontSize: '11px',
                   padding: '2px 8px',
                   borderRadius: '12px',
-                  backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                  color: '#34d399',
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
+                  backgroundColor: vaultAvailable ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+                  color: vaultAvailable ? '#34d399' : '#fbbf24',
+                  border: vaultAvailable ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(245, 158, 11, 0.3)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '4px',
@@ -319,15 +259,17 @@ export const VaultView: React.FC<VaultViewProps> = ({ currentEnv: _currentEnv = 
                     width: '6px',
                     height: '6px',
                     borderRadius: '50%',
-                    backgroundColor: '#10b981',
-                    boxShadow: '0 0 8px #10b981',
+                    backgroundColor: vaultAvailable ? '#10b981' : '#f59e0b',
+                    boxShadow: vaultAvailable ? '0 0 8px #10b981' : '0 0 8px #f59e0b',
                   }}
                 />
-                Active
+                {vaultState}
               </span>
             </div>
             <p style={{ fontSize: '12px', color: '#64748b', margin: '4px 0 0 0' }}>
-              Zero-Knowledge Credential Vault • Passwords, SSH keys, API tokens encrypted in {vaultStatus.active_vault}
+              {vaultAvailable
+                ? `Zero-Knowledge Credential Vault • Passwords, SSH keys, API tokens encrypted in ${vaultStatus.active_vault}`
+                : vaultError ?? 'Credential vault is locked.'}
             </p>
           </div>
         </div>
@@ -371,6 +313,7 @@ export const VaultView: React.FC<VaultViewProps> = ({ currentEnv: _currentEnv = 
           </button>
 
           <button
+            disabled={!vaultAvailable}
             onClick={() => {
               setSecretToEdit(null);
               setIsModalOpen(true);
@@ -386,7 +329,8 @@ export const VaultView: React.FC<VaultViewProps> = ({ currentEnv: _currentEnv = 
               padding: '8px 16px',
               fontSize: '13px',
               fontWeight: 600,
-              cursor: 'pointer',
+              cursor: vaultAvailable ? 'pointer' : 'not-allowed',
+              opacity: vaultAvailable ? 1 : 0.5,
               boxShadow: '0 2px 10px rgba(16, 185, 129, 0.25)',
             }}
           >
@@ -414,6 +358,27 @@ export const VaultView: React.FC<VaultViewProps> = ({ currentEnv: _currentEnv = 
         >
           <CheckCircle2 size={16} />
           <span>{statusMessage}</span>
+        </div>
+      )}
+
+      {vaultError && (
+        <div
+          role="alert"
+          style={{
+            margin: '12px 24px 0 24px',
+            padding: '10px 16px',
+            borderRadius: '6px',
+            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+            border: '1px solid rgba(245, 158, 11, 0.35)',
+            color: '#fbbf24',
+            fontSize: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+          }}
+        >
+          <AlertTriangle size={16} />
+          <span>{vaultError}</span>
         </div>
       )}
 
@@ -543,37 +508,45 @@ export const VaultView: React.FC<VaultViewProps> = ({ currentEnv: _currentEnv = 
               margin: '20px 0',
             }}
           >
-            <ShieldCheck size={40} color="#475569" style={{ margin: '0 auto 12px' }} />
+            {vaultError ? (
+              <AlertTriangle size={40} color="#f59e0b" style={{ margin: '0 auto 12px' }} />
+            ) : (
+              <ShieldCheck size={40} color="#475569" style={{ margin: '0 auto 12px' }} />
+            )}
             <h3 style={{ fontSize: '15px', color: '#f8fafc', margin: '0 0 6px 0' }}>
-              No Vault Secrets Found
+              {vaultError ? 'Credential Vault Unavailable' : 'No Vault Secrets Found'}
             </h3>
             <p style={{ fontSize: '12px', color: '#64748b', maxWidth: '380px', margin: '0 auto 16px' }}>
-              {searchQuery
+              {vaultError
+                ? vaultError
+                : searchQuery
                 ? 'No credentials match your search query.'
                 : 'Store your SSH PEM keys, database passwords, cloud tokens, and certificates safely in the OS Keychain.'}
             </p>
-            <button
-              onClick={() => {
-                setSecretToEdit(null);
-                setIsModalOpen(true);
-              }}
-              style={{
-                backgroundColor: '#10b981',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '6px',
-                padding: '8px 16px',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <Plus size={14} />
-              Add First Secret
-            </button>
+            {!vaultError && (
+              <button
+                onClick={() => {
+                  setSecretToEdit(null);
+                  setIsModalOpen(true);
+                }}
+                style={{
+                  backgroundColor: '#10b981',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '6px',
+                  padding: '8px 16px',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <Plus size={14} />
+                Add First Secret
+              </button>
+            )}
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(420px, 1fr))', gap: '16px' }}>

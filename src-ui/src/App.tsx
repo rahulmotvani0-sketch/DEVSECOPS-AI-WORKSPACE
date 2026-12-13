@@ -67,7 +67,7 @@ const FALLBACK_DIAGNOSTIC: DiagnosticResult = {
   recommendation: 'Increase deployment memory limit to 512Mi and upgrade runtime base image to resolve stream buffer allocation memory leak.',
   action_command: `kubectl -n default patch deployment checkout-api --patch '{"spec":{"template":{"spec":{"containers":[{"name":"checkout-api","resources":{"limits":{"memory":"512Mi"}}}]}}}}'`,
   status_state: 'not_executed',
-  ai_model_used: 'qwen2.5-coder (Local)',
+  ai_model_used: 'Offline fallback (demo data)',
 };
 
 const INITIAL_MANIFEST: ManifestFile = {
@@ -284,7 +284,10 @@ export const App: React.FC = () => {
       mode: aiMode,
     })
       .then(setDiagnostic)
-      .catch(() => setDiagnostic(FALLBACK_DIAGNOSTIC));
+      .catch((err) => {
+        console.warn('analyze_service_why unavailable; showing labeled fallback:', err);
+        setDiagnostic(FALLBACK_DIAGNOSTIC);
+      });
   }, [currentEnv, aiMode]);
 
   // Global Keyboard Shortcuts
@@ -324,10 +327,10 @@ export const App: React.FC = () => {
   // Execute Remediation Action (Strict Human Approval Security Gate)
   const [executeError, setExecuteError] = useState<string | null>(null);
 
-  const handleExecutePatch = async () => {
+  const handleExecutePatch = async (requestedCommand?: string) => {
     setExecuteError(null);
     const token = 'EXPLICIT_HUMAN_APPROVED_V1';
-    const patchCmd = diagnostic?.action_command || 'kubectl -n default patch deployment checkout-api';
+    const patchCmd = requestedCommand || diagnostic?.action_command || 'kubectl -n default patch deployment checkout-api';
 
     let outcome: { output: string; success: boolean };
     try {
@@ -540,9 +543,7 @@ export const App: React.FC = () => {
           )}
 
           {devsecopsView === 'ai-workspace' && (
-            <AIInvestigationCanvasView
-              onExecuteCommand={handleExecutePatch}
-            />
+            <AIInvestigationCanvasView />
           )}
 
           {devsecopsView === 'terminal' && (

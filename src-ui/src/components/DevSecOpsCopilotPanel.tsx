@@ -7,7 +7,8 @@ import {
   Send,
   X,
   Activity,
-  Cpu
+  Cpu,
+  AlertTriangle,
 } from 'lucide-react';
 import { DiagnosticResult, EnvironmentTier, AIMode, ProviderInfo } from '../types';
 
@@ -17,7 +18,7 @@ interface DevSecOpsCopilotPanelProps {
   aiMode: AIMode;
   onClose?: () => void;
   onOpenSettings?: () => void;
-  onExecuteCommand?: (command: string) => void;
+  onExecuteCommand?: (command: string) => Promise<boolean> | boolean;
   customWidth?: number;
 }
 
@@ -51,6 +52,7 @@ export const DevSecOpsCopilotPanel: React.FC<DevSecOpsCopilotPanelProps> = ({
   const [inputVal, setInputVal] = useState('');
   const [selectedModel, setSelectedModel] = useState('qwen2.5-coder (Local)');
   const [isInvestigating, setIsInvestigating] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   React.useEffect(() => {
     invoke<ProviderInfo[]>('providers_list')
@@ -72,6 +74,7 @@ export const DevSecOpsCopilotPanel: React.FC<DevSecOpsCopilotPanelProps> = ({
     const queryText = inputVal.trim();
     setInputVal('');
     setIsInvestigating(true);
+    setErrorMessage(null);
 
     const targetService = extractService(queryText);
 
@@ -95,41 +98,28 @@ export const DevSecOpsCopilotPanel: React.FC<DevSecOpsCopilotPanelProps> = ({
         status: 'PROPOSED',
       };
       setInvestigations(prev => [newInv, ...prev]);
-    } catch {
-      const newInv: StructuredInvestigation = {
-        id: `inv-${Date.now()}`,
-        query: queryText,
-        timestamp: new Date().toLocaleTimeString() + ' UTC',
-        stepsCompleted: [
-          'Target resource context identified',
-          'Prometheus metrics & anomaly detection correlated',
-          'Pod event stream & logs cross-referenced',
-          'Policy evaluation checked against production safety rules'
-        ],
-        likelyRootCause: `Automated analysis for "${queryText}": Diagnostic telemetry indicates resource constraint or policy violation.`,
-        evidence: [
-          'High memory working set observed (>88% of limit)',
-          'Recent rollout triggered configuration drift',
-          'Audit trail indicates pending approval required'
-        ],
-        recommendedAction: 'Inspect memory limits and verify upstream endpoint connectivity',
-        proposedCommand: 'kubectl get events -n production --sort-by=.metadata.creationTimestamp',
-        risk: 'LOW',
-        status: 'PROPOSED'
-      };
-      setInvestigations(prev => [newInv, ...prev]);
+    } catch (err) {
+      console.warn('Copilot investigation unavailable:', err);
+      setErrorMessage('Copilot backend unavailable. No investigation or remediation proposal was created.');
     } finally {
       setIsInvestigating(false);
     }
   };
 
-  const handleApprove = (invId: string, cmd: string) => {
+  const handleApprove = async (invId: string, cmd: string) => {
+    setErrorMessage(null);
+    if (!onExecuteCommand) {
+      setErrorMessage('Execution bridge unavailable. The proposal remains unexecuted.');
+      return;
+    }
+    const confirmed = await onExecuteCommand(cmd);
+    if (!confirmed) {
+      setErrorMessage('Backend did not confirm execution. The proposal remains unexecuted.');
+      return;
+    }
     setInvestigations(prev =>
       prev.map(inv => (inv.id === invId ? { ...inv, status: 'APPROVED' as const } : inv))
     );
-    if (onExecuteCommand) {
-      onExecuteCommand(cmd);
-    }
   };
 
   const handleReject = (invId: string) => {
@@ -260,6 +250,26 @@ export const DevSecOpsCopilotPanel: React.FC<DevSecOpsCopilotPanelProps> = ({
 
       {/* Structured Investigations Feed */}
       <div style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {errorMessage && (
+          <div
+            role="alert"
+            style={{
+              padding: 12,
+              borderRadius: 6,
+              backgroundColor: 'rgba(245, 158, 11, 0.1)',
+              border: '1px solid rgba(245, 158, 11, 0.35)',
+              color: '#fbbf24',
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: 7,
+              fontFamily: 'var(--font-sans)',
+              fontSize: 11,
+            }}
+          >
+            <AlertTriangle size={14} />
+            <span>{errorMessage}</span>
+          </div>
+        )}
         {isInvestigating && (
           <div
             style={{

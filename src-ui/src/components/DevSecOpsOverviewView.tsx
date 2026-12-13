@@ -67,7 +67,8 @@ export const DevSecOpsOverviewView: React.FC<DevSecOpsOverviewViewProps> = ({
       .catch(() => setPolicyPreview(null));
   }, [diagnostic?.action_command, currentEnv, isPatched]);
 
-  const totalCount = resourceTree.length || 3;
+  const hasLiveOverviewData = systemStatus !== null || resourceTree.length > 0;
+  const totalCount = resourceTree.length;
 
   const sectionHeader: React.CSSProperties = {
     fontSize: 10,
@@ -91,6 +92,22 @@ export const DevSecOpsOverviewView: React.FC<DevSecOpsOverviewViewProps> = ({
         fontFamily: 'var(--font-sans)',
       }}
     >
+      {!hasLiveOverviewData && (
+        <div
+          role="status"
+          style={{
+            padding: '8px 12px',
+            borderRadius: 4,
+            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+            border: '1px solid rgba(245, 158, 11, 0.35)',
+            color: '#fbbf24',
+            fontSize: 11,
+            fontFamily: 'var(--font-sans)',
+          }}
+        >
+          Backend status unavailable. The overview below is labeled demo data and is not an observation of a live cluster.
+        </div>
+      )}
       {/* 1. WORKLOAD: checkout-api — the cockpit center panel (README mockup) */}
       <div
         style={{
@@ -540,7 +557,9 @@ export const DevSecOpsOverviewView: React.FC<DevSecOpsOverviewViewProps> = ({
                 fontFamily: 'var(--font-mono)',
               }}
             >
-              {totalCount} resources{systemStatus ? ` · ${systemStatus.total_audit_entries} audit entries · chain valid` : ''}
+              {totalCount > 0
+                ? `${totalCount} resources${systemStatus ? ` · ${systemStatus.total_audit_entries} audit entries · chain valid` : ''}`
+                : 'No backend resources returned'}
             </div>
           </div>
 

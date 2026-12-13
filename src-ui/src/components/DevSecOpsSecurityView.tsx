@@ -21,6 +21,11 @@ import {
 } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { Finding, ToolProposal, ToolResult, DiscoveryRun } from '../types';
+import {
+  EXECUTION_UNCONFIRMED_MESSAGE,
+  isBackendExecutionConfirmed,
+  REMEDIATION_UNAVAILABLE_MESSAGE,
+} from '../security/securityTruth';
 
 interface DevSecOpsSecurityViewProps {
   onAskAI?: (prompt: string) => void;
@@ -92,6 +97,7 @@ const fallbackFindings: Finding[] = [
 export const DevSecOpsSecurityView: React.FC<DevSecOpsSecurityViewProps> = ({ onAskAI }) => {
   const [findings, setFindings] = useState<Finding[]>(fallbackFindings);
   const [selectedFinding, setSelectedFinding] = useState<Finding>(fallbackFindings[0]);
+  const [findingsSource, setFindingsSource] = useState<'backend' | 'offline-fallback'>('offline-fallback');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedSeverity, setSelectedSeverity] = useState<string>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
@@ -156,14 +162,17 @@ export const DevSecOpsSecurityView: React.FC<DevSecOpsSecurityViewProps> = ({ on
       if (list && list.length > 0) {
         setFindings(list);
         setSelectedFinding(list[0]);
+        setFindingsSource('backend');
       } else {
         setFindings(fallbackFindings);
         setSelectedFinding(fallbackFindings[0]);
+        setFindingsSource('offline-fallback');
       }
     } catch (e) {
       console.warn('Tauri findings_list invoke failed, using fallback findings:', e);
       setFindings(fallbackFindings);
       setSelectedFinding(fallbackFindings[0]);
+      setFindingsSource('offline-fallback');
     }
   };
 
@@ -173,18 +182,18 @@ export const DevSecOpsSecurityView: React.FC<DevSecOpsSecurityViewProps> = ({ on
 
   const handleUpdateFindingStatus = async (findingId: string, newStatus: 'OPEN' | 'RESOLVED' | 'IGNORED') => {
     try {
-      await invoke<Finding>('findings_update_status', {
+      const updatedFinding = await invoke<Finding>('findings_update_status', {
         id: findingId,
         status: newStatus,
       });
+      setFindings((prev) => prev.map((f) => (f.id === findingId ? updatedFinding : f)));
+      if (selectedFinding?.id === findingId) {
+        setSelectedFinding(updatedFinding);
+      }
     } catch (err) {
-      console.warn('findings_update_status invoke failed (demo fallback mode):', err);
-    }
-    setFindings((prev) =>
-      prev.map((f) => (f.id === findingId ? { ...f, status: newStatus } : f))
-    );
-    if (selectedFinding?.id === findingId) {
-      setSelectedFinding((prev) => ({ ...prev, status: newStatus }));
+      console.warn('findings_update_status invoke failed; local status was not changed:', err);
+      setScanMessage('Finding status update unavailable. The backend state was not changed.');
+      setTimeout(() => setScanMessage(null), 4000);
     }
   };
 
@@ -208,6 +217,7 @@ export const DevSecOpsSecurityView: React.FC<DevSecOpsSecurityViewProps> = ({ on
         });
       }
       setScanMessage('Scan complete! Findings persisted into SQLite ledger.');
+      setFindingsSource('backend');
       await loadFindings();
     } catch (err: any) {
       console.warn('Security scan failed or running in demo mode:', err);
@@ -235,27 +245,7 @@ export const DevSecOpsSecurityView: React.FC<DevSecOpsSecurityViewProps> = ({ on
       }
     } catch (err: any) {
       console.warn('ai_run_tool propose_remediation failed:', err);
-      // Fallback proposal for demo mode
-      const cmd =
-        finding.category === 'vulnerability'
-          ? `kubectl patch deployment checkout --type merge -p '{"spec":{"template":{"spec":{"containers":[{"name":"checkout","image":"${finding.asset_id}:fixed"}]}}}}'`
-          : `airlock-cli vault delete --secret-id ${finding.id}`;
-
-      setActiveProposal({
-        id: `prop-${uuid()}`,
-        task_id: `task-${uuid()}`,
-        tool: finding.category === 'vulnerability' ? 'kubectl' : 'vault',
-        description: finding.remediation || `Remediate ${finding.title}`,
-        command: cmd,
-        action_command: cmd,
-        environment: 'Staging',
-        created_at: new Date().toISOString(),
-        proposed_at: new Date().toISOString(),
-        status: 'NotExecuted',
-      });
-      setRemediationOutcome(
-        `Proposed remediation: '${finding.remediation || finding.title}'. Gated pending human approval.`
-      );
+      setRemediationError(REMEDIATION_UNAVAILABLE_MESSAGE);
     } finally {
       setIsProposing(false);
     }
@@ -270,6 +260,11 @@ export const DevSecOpsSecurityView: React.FC<DevSecOpsSecurityViewProps> = ({ on
         proposalId: activeProposal.id,
         approvalToken: approvalToken.trim(),
       });
+      if (!isBackendExecutionConfirmed(approved)) {
+        setActiveProposal(approved);
+        setRemediationError(EXECUTION_UNCONFIRMED_MESSAGE);
+        return;
+      }
       setActiveProposal(approved);
       // Update finding status in store
       await invoke<Finding>('findings_update_status', {
@@ -284,31 +279,15 @@ export const DevSecOpsSecurityView: React.FC<DevSecOpsSecurityViewProps> = ({ on
       setRemediationOutcome('Approved and executed successfully! Audit ledger entry chained.');
     } catch (err: any) {
       console.warn('agent_approve failed:', err);
-      if (approvalToken.trim() === 'EXPLICIT_HUMAN_APPROVED_V1') {
-        // Fallback demo approval
-        setActiveProposal({
-          ...activeProposal,
-          status: 'ApprovedAndExecuted',
-          approved_at: new Date().toISOString(),
-        });
-        setFindings((prev) =>
-          prev.map((f) => (f.id === selectedFinding.id ? { ...f, status: 'RESOLVED' } : f))
-        );
-        setSelectedFinding((prev) => ({ ...prev, status: 'RESOLVED' }));
-        setRemediationOutcome(
-          'Approved and executed successfully! Invariant #1 respected: recorded human gate token.'
-        );
-      } else {
-        setRemediationError(
-          'Execution rejected by Policy Gate: Invalid approval token. Token must be EXPLICIT_HUMAN_APPROVED_V1.'
-        );
-      }
+      setRemediationError(
+        approvalToken.trim() === 'EXPLICIT_HUMAN_APPROVED_V1'
+          ? 'Execution failed: the backend did not confirm the action. Nothing was marked resolved.'
+          : 'Execution rejected by Policy Gate: Invalid approval token. Token must be EXPLICIT_HUMAN_APPROVED_V1.'
+      );
     } finally {
       setIsExecutingApproval(false);
     }
   };
-
-  const uuid = () => Math.random().toString(36).substring(2, 9);
 
   const extractCveId = (title: string, evidence: string): string | null => {
     const text = title + ' ' + evidence;
@@ -446,9 +425,13 @@ export const DevSecOpsSecurityView: React.FC<DevSecOpsSecurityViewProps> = ({ on
                   borderRadius: '9999px',
                   fontSize: '9px',
                   fontWeight: 700,
-                  backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                  color: '#34d399',
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
+                  backgroundColor:
+                    findingsSource === 'backend' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+                  color: findingsSource === 'backend' ? '#34d399' : '#fbbf24',
+                  border:
+                    findingsSource === 'backend'
+                      ? '1px solid rgba(16, 185, 129, 0.3)'
+                      : '1px solid rgba(245, 158, 11, 0.3)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '4px',
@@ -459,12 +442,14 @@ export const DevSecOpsSecurityView: React.FC<DevSecOpsSecurityViewProps> = ({ on
                     width: '6px',
                     height: '6px',
                     borderRadius: '50%',
-                    backgroundColor: '#10b981',
+                    backgroundColor: findingsSource === 'backend' ? '#10b981' : '#f59e0b',
                     display: 'inline-block',
-                    boxShadow: '0 0 6px #10b981',
+                    boxShadow: findingsSource === 'backend' ? '0 0 6px #10b981' : '0 0 6px #f59e0b',
                   }}
                 />
-                LIVE STORE (~/.airlock/findings.db)
+                {findingsSource === 'backend'
+                  ? 'LIVE STORE (~/.airlock/findings.db)'
+                  : 'OFFLINE FALLBACK (DEMO DATA)'}
               </span>
             </div>
             <p
