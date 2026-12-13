@@ -179,7 +179,7 @@ impl AuditEngine {
              FROM audit_logs ORDER BY rowid DESC LIMIT ?1",
         )?;
 
-        let entries_iter = stmt.query_map([limit], |row| {
+        let entries_iter = stmt.query_map([limit as i64], |row| {
             let ts_str: String = row.get(1)?;
             let env_str: String = row.get(3)?;
             let cmd_src_str: String = row.get(11)?;

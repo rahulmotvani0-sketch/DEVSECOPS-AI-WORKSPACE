@@ -232,7 +232,7 @@ impl FindingStore {
         )?;
         let rows = stmt.query_map([], |row| {
             let sev: String = row.get(0)?;
-            let count: usize = row.get(1)?;
+            let count: usize = row.get::<_, i64>(1)? as usize;
             Ok((sev, count))
         })?;
 
