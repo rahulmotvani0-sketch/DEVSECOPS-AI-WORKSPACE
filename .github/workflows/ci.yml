@@ -40,7 +40,10 @@ jobs:
         run: cargo clippy --workspace -- -D warnings
 
       - name: Run unit & integration tests
-        run: cargo test --workspace --verbose
+        # The native desktop crate is compiled and validated by the dedicated
+        # desktop-build job below. Excluding it here keeps the Rust test gate
+        # focused on workspace libraries and avoids compiling Tauri twice.
+        run: cargo test --workspace --exclude airlock-desktop --verbose
 
   frontend-check:
     name: Frontend Typecheck & Build
