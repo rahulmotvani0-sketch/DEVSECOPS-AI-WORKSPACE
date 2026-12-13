@@ -1,0 +1,77 @@
+name: Release Airlock
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  linux-release:
+    name: Build and publish Linux release
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout tagged source
+        uses: actions/checkout@v4
+
+      - name: Verify tag matches desktop version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          tag_version="${RELEASE_TAG#v}"
+          config_version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          test "$tag_version" = "$config_version" || {
+            echo "Tag $RELEASE_TAG does not match tauri.conf.json version $config_version" >&2
+            exit 1
+          }
+
+      - name: Install Tauri Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            libwebkit2gtk-4.1-dev \
+            libjavascriptcoregtk-4.1-dev \
+            libsoup-3.0-dev \
+            libgtk-3-dev \
+            libappindicator3-dev \
+            librsvg2-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: src-ui/package-lock.json
+
+      - name: Install and verify frontend
+        working-directory: src-ui
+        run: npm ci && npm test && npm run build
+
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version '^2' --locked
+
+      - name: Build Linux bundles
+        run: cargo tauri build --ci
+
+      - name: Generate checksums
+        run: |
+          mapfile -t bundles < <(find target/release/bundle -type f \( -name '*.deb' -o -name '*.AppImage' \) -print)
+          test "${#bundles[@]}" -gt 0 || { echo "No Linux bundles were produced" >&2; exit 1; }
+          sha256sum "${bundles[@]}" > SHA256SUMS
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          mapfile -t bundles < <(find target/release/bundle -type f \( -name '*.deb' -o -name '*.AppImage' \) -print)
+          test "${#bundles[@]}" -gt 0 || { echo "No Linux bundles were produced" >&2; exit 1; }
+          gh release create "$RELEASE_TAG" "${bundles[@]}" \
+            SHA256SUMS \
+            --title "Airlock $RELEASE_TAG" \
+            --generate-notes

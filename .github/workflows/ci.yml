@@ -9,10 +9,21 @@ on:
 jobs:
   rust-check-and-test:
     name: Rust Quality Gates & Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Install Tauri Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            libwebkit2gtk-4.1-dev \
+            libjavascriptcoregtk-4.1-dev \
+            libsoup-3.0-dev \
+            libgtk-3-dev \
+            libappindicator3-dev \
+            librsvg2-dev
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -26,10 +37,10 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Run clippy (-D warnings)
-        run: cargo clippy --workspace --exclude airlock-desktop -- -D warnings
+        run: cargo clippy --workspace -- -D warnings
 
       - name: Run unit & integration tests
-        run: cargo test --workspace --exclude airlock-desktop --verbose
+        run: cargo test --workspace --verbose
 
   frontend-check:
     name: Frontend Typecheck & Build
@@ -51,4 +62,41 @@ jobs:
 
       - name: Frontend Typecheck & Build
         working-directory: src-ui
-        run: npm run build
+        run: npm test && npm run build
+
+  desktop-build:
+    name: Tauri Desktop Build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Tauri Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            libwebkit2gtk-4.1-dev \
+            libjavascriptcoregtk-4.1-dev \
+            libsoup-3.0-dev \
+            libgtk-3-dev \
+            libappindicator3-dev \
+            librsvg2-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: src-ui/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: src-ui
+        run: npm ci
+
+      - name: Build desktop crate
+        run: cargo build -p airlock-desktop

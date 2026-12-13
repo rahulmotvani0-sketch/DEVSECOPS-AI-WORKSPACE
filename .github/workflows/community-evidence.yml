@@ -1,0 +1,30 @@
+name: Community evidence snapshot
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 1 * *"
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    name: Collect source-system metrics
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Collect GitHub evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: bash scripts/collect-community-evidence.sh --output community-evidence.json
+
+      - name: Upload evidence artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: community-evidence-${{ github.run_id }}
+          path: community-evidence.json
+          if-no-files-found: error

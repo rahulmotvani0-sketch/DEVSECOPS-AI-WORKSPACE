@@ -1,0 +1,6 @@
+# Keep security-sensitive changes visible to the repository maintainer.
+* @rahulmotvani0-sketch
+.github/ @rahulmotvani0-sketch
+crates/airlock-core/ @rahulmotvani0-sketch
+src-tauri/ @rahulmotvani0-sketch
+src-ui/src/security/ @rahulmotvani0-sketch
