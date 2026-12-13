@@ -397,7 +397,7 @@ impl AwsSource {
 
         // Enforce ContextEngine redaction across all attributes (Invariant #2)
         for asset in &mut assets {
-            for (_, val) in asset.attributes.iter_mut() {
+            for val in asset.attributes.values_mut() {
                 if let Some(s) = val.as_str() {
                     let (redacted_str, was_redacted) = ContextEngine::redact_secrets(s);
                     if was_redacted {
