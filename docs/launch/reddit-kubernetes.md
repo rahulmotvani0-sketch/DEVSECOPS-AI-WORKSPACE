@@ -20,12 +20,12 @@ So we built **Airlock** (Apache-2.0):
 
 ### Try the 90-second chaos demo:
 ```bash
-git clone https://github.com/airlock-dev/airlock.git
+git clone https://github.com/rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE.git
 cd airlock
 bash lab/scripts/break-checkout-api.sh
 cargo run --bin airlock -- why checkout-api
 ```
 
-Code & Architecture: https://github.com/airlock-dev/airlock
+Code & Architecture: https://github.com/rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE
 
 We'd love your feedback on our incident diagnosis flow!

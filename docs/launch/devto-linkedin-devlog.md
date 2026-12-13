@@ -13,7 +13,7 @@ This week on Airlock (our open-source desktop DevSecOps cockpit):
 
 Next week: Streaming terminal sessions via `portable-pty`.
 
-Want to contribute? Check out our good first issues on GitHub: https://github.com/airlock-dev/airlock
+Want to contribute? Check out our good first issues on GitHub: https://github.com/rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE
 
 ---
 
@@ -39,9 +39,9 @@ We codified five invariants:
 ### 3. Try It Out
 Clone the repo and run the 90-second chaos lab demo:
 ```bash
-git clone https://github.com/airlock-dev/airlock.git
+git clone https://github.com/rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE.git
 cd airlock
 cargo run --bin airlock -- why checkout-api
 ```
 
-GitHub: https://github.com/airlock-dev/airlock
+GitHub: https://github.com/rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE

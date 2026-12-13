@@ -22,8 +22,9 @@ Airlock defends five non-negotiables. Confirm your change respects them:
 
 ### Quality gate
 - [ ] `cargo fmt --all -- --check` passes
-- [ ] `cargo clippy --workspace --exclude airlock-desktop -- -D warnings` passes
-- [ ] `cargo test --workspace --exclude airlock-desktop` passes
+- [ ] `cargo clippy --workspace -- -D warnings` passes
+- [ ] `cargo test --workspace` passes
+- [ ] `cd src-ui && npm test && npm run build` passes
 - [ ] New logic has tests (security-critical logic has a test that proves the guarantee)
 - [ ] Docs/CHANGELOG updated if user-facing
 

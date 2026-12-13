@@ -16,16 +16,16 @@ Legend: `[ ]` you do it · `⚠` credibility-critical · `🤖` an AI agent can 
   `tauri.conf.json` + `capabilities/`, v2 Rust APIs. See `docs/PROJECT_STATE.md` DECISION LOG.
   (The old "do not migrate before launch" note is superseded — the migration was required to
   keep the desktop build green on the current host.)
-- [ ] `⚠` **Verify `vault_get_status`.** It was returning fabricated data (`secrets_count: 14`).
-  Now stubbed to honest defaults (`Not configured`, `0`). Either wire it to
-  `airlock_core::CredentialVault` or leave the honest stub — never show fake vault state.
-- [ ] **Commit `Cargo.lock`.** `.gitignore` updated to stop ignoring it. Run `git add Cargo.lock`.
+- [x] `⚠` **Verify `vault_get_status`.** IPC failures now render an explicit unavailable state;
+  the UI never presents fabricated secrets or performs a local delete after a failed backend
+  operation. See `docs/RELEASE_READINESS.md` for the remaining desktop click-through.
+- [x] **Commit `Cargo.lock`.** `Cargo.lock` is tracked and included in dependency audit inputs.
 - [ ] Run the full quality gate locally, exactly as CI does:
   ```bash
   cargo fmt --all -- --check
-  cargo clippy --workspace --exclude airlock-desktop -- -D warnings
-  cargo test --workspace --exclude airlock-desktop --verbose
-  cd src-ui && npm ci && npm run build && cd ..
+  cargo clippy --workspace -- -D warnings
+  cargo test --workspace --verbose
+  cd src-ui && npm ci && npm test && npm run build && cd ..
   ```
 - [ ] **Run the desktop app against the lab and confirm the north-star flow *in the UI*,**
   not just the CLI:
@@ -42,8 +42,9 @@ Legend: `[ ]` you do it · `⚠` credibility-critical · `🤖` an AI agent can 
 
 ## Phase B — Launch hygiene (~1 day)
 
-- [ ] `⚠` **Secret-scan the entire git history** before the repo is public. The whole pitch is
-  security — one leaked kubeconfig/AWS key in an old commit is fatal.
+- [x] `⚠` **Secret-scan the entire git history** before the repo is public. The high-signal scan
+  found only intentionally synthetic test fixtures and documentation examples; it did not find a
+  live credential. Re-run a dedicated scanner such as Gitleaks before each public release.
   ```bash
   # pick one
   docker run --rm -v "$(pwd):/repo" zricethezav/gitleaks:latest detect -s /repo -v
@@ -52,13 +53,13 @@ Legend: `[ ]` you do it · `⚠` credibility-critical · `🤖` an AI agent can 
   ```
   If anything is found: rewrite history (`git filter-repo`) or start a fresh repo with a clean
   initial commit. Rotate any real credential that was ever committed.
-- [ ] **Create the GitHub org/repo** that the README badges point to (`airlock-dev/airlock`),
-  or update the badges to the namespace you actually use. Decide: a dedicated `airlock-dev`
-  org reads more serious than a personal repo.
+- [x] **Confirm the public GitHub repository and metadata target.** The project is published at
+  `rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE`; README, contribution, and issue links point to
+  that repository. Organization migration remains optional and must update all links together.
 - [ ] Confirm the huge installers are NOT tracked: `git ls-files | grep -E '\.deb$'` returns nothing.
   (`.gitignore` covers `*.deb` — just verify none were committed earlier.)
 - [ ] Push; confirm **CI goes green** on the real repo. A green badge on launch day matters.
-- [ ] Add `SECURITY.md` (included), issue/PR templates (included), and a contribution
+- [x] Add `SECURITY.md`, issue/PR templates, `CODEOWNERS`, and a contribution
   agreement (DCO recommended — see `docs/CLA.md`). Do this *before* the first outside PR.
 - [ ] Turn on branch protection for `main` (require CI + 1 review).
 - [ ] Add repo topics/description and a social preview image so shares look intentional.
@@ -88,14 +89,14 @@ Legend: `[ ]` you do it · `⚠` credibility-critical · `🤖` an AI agent can 
 - PKI/Ed25519 signing to replace the `EXPLICIT_HUMAN_APPROVED_V1` constant-string approval token.
 - Trivy / vulnerability posture ingestion.
 - SSH bastion sessions + multi-cluster quick-switch.
-- A CI job that at least *compiles* the `airlock-desktop` crate (install webkit2gtk libs).
+- [x] CI jobs compile `airlock-desktop` and the full workspace (install WebKit 4.1 libraries).
 - Signed release binaries for Linux/macOS/Windows.
 - [x] **Tauri v1.6 → v2 upgrade** — **DONE 2026-09-19** (`emit_all`→`emit`,
   `get_window`→`get_webview_window`, UI import `@tauri-apps/api/tauri`→`@tauri-apps/api/core`,
   `tauri.conf.json` allowlist→capabilities). Done deliberately with the desktop crate compiling
   and booting headlessly; interactive click-through still pending a display.
-- CI job that compiles `airlock-desktop` (install `libwebkit2gtk-4.1-dev` + the other WebKit 4.1
-  dev packages) — now feasible since the v2 upgrade.
+- [x] CI job compiles `airlock-desktop` (install `libwebkit2gtk-4.1-dev` + the other WebKit 4.1
+  dev packages).
 
 ## Definition of "launched"
 Repo public · CI green · demo GIF at top of README · Show HN posted · first external issue

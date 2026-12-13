@@ -87,7 +87,7 @@ rejected. An honest mock must be labeled a mock/fallback.
 
 ## 6. Conventions & tooling
 
-- Tauri v1 arg convention: camelCase JS keys → snake_case Rust (`podName` → `pod_name`).
+- Tauri v2 arg convention: camelCase JS keys → snake_case Rust (`podName` → `pod_name`).
 - Conventional Commits (`feat:`/`fix:`/`docs:`…), small reviewable commits, one concern each.
 - NEW libraries must already exist in the monorepo or be justified in an ADR before adding.
   Check `crates/*/Cargo.toml` and `src-ui/package.json` first.
@@ -96,8 +96,8 @@ rejected. An honest mock must be labeled a mock/fallback.
 
 ```
 cargo fmt --all -- --check
-cargo clippy --workspace --exclude airlock-desktop -- -D warnings
-cargo test --workspace --exclude airlock-desktop
+cargo clippy --workspace -- -D warnings
+cargo test --workspace
 cd src-ui && npm run build && cd ..
 ```
 

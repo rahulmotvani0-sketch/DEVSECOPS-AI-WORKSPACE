@@ -2,10 +2,10 @@
 
 > **The open-source desktop operations cockpit that replaces 10 browser tabs, k9s, and a pile of terminal windows — powered by a local AI copilot that actually understands live cluster state.**
 
-[![CI](https://github.com/airlock-dev/airlock/actions/workflows/ci.yml/badge.svg)](https://github.com/airlock-dev/airlock/actions)
+[![CI](https://github.com/rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE/actions/workflows/ci.yml/badge.svg)](https://github.com/rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE/actions)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![Rust: 1.78+](https://img.shields.io/badge/Rust-1.78%2B-orange.svg)](https://www.rust-lang.org)
-[![Tauri: v1.6](https://img.shields.io/badge/Tauri-v1.6-24C8DB.svg)](https://tauri.app)
+[![Rust: stable](https://img.shields.io/badge/Rust-stable-orange.svg)](https://www.rust-lang.org/tools/install)
+[![Tauri: v2](https://img.shields.io/badge/Tauri-v2-24C8DB.svg)](https://v2.tauri.app)
 [![Local AI: Ollama](https://img.shields.io/badge/Local%20AI-Ollama%20(qwen2.5--coder)-purple.svg)](https://ollama.ai)
 
 ---
@@ -40,7 +40,7 @@
 
 ```bash
 # 1. Clone & enter repository
-git clone https://github.com/airlock-dev/airlock.git && cd airlock
+git clone https://github.com/rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE.git && cd DEVSECOPS-AI-WORKSPACE
 
 # 2. Build & run the CLI companion
 cargo run --bin airlock -- status

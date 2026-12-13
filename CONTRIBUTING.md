@@ -7,14 +7,14 @@ Thank you for your interest in contributing to Airlock! We are building the open
 ## 5-Minute Local Development Setup
 
 ### Prerequisites
-- **Rust toolchain** (1.78+ recommended): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
+- **Rust toolchain** (current stable recommended): [install Rust with rustup](https://www.rust-lang.org/tools/install)
 - **Node.js** (v20+): `nvm install 20 && nvm use 20`
 - **Ollama** (optional, for live local AI completion): [ollama.ai](https://ollama.ai) (`ollama pull qwen2.5-coder:latest`)
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/airlock-dev/airlock.git
-cd airlock
+git clone https://github.com/rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE.git
+cd DEVSECOPS-AI-WORKSPACE
 ```
 
 ### 2. Run Tests across all crates

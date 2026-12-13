@@ -1,6 +1,6 @@
 # Show HN: Airlock – Open-source desktop cockpit for K8s & incidents with offline AI
 
-**Link**: https://github.com/airlock-dev/airlock
+**Link**: https://github.com/rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE
 
 Hey HN,
 
@@ -34,4 +34,4 @@ We built Airlock around five non-negotiables:
 
 The repo is Apache-2.0. We'd love feedback on the security boundary design and our RCA correlation approach.
 
-GitHub: https://github.com/airlock-dev/airlock
+GitHub: https://github.com/rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE

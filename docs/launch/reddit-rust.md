@@ -31,6 +31,6 @@ crates/
 4. **Bounded PTY Management**:
    `PtyManager` uses `portable-pty` with Tokio channels. Sessions are capped at 5 concurrent processes, with a 64KB ring buffer per session to guarantee zero unbounded memory growth.
 
-Check out the code: https://github.com/airlock-dev/airlock
+Check out the code: https://github.com/rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE
 
 We'd love thoughts on our trait design and how we enforce the security boundary in Rust!

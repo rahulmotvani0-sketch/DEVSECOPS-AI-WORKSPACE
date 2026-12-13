@@ -4,14 +4,32 @@
 it on start and updates it before stopping. Keep it accurate over pretty. Newest updates at the
 top of each section.
 
-- **Last updated:** 2026-10-01 by Antigravity
-- **Current focus:** **Full v0.2 Pre-Launch Polish, Packaging & Manual Click-Through** — IaC & Terraform Reviewer, Security findings, Trivy/Secrets scanners, FindingStore, and Copilot Toolbridge are completed and verified live across the Rust backend and React UI. Next up: manual click-through on real display and pre-launch git secret scan.
+- **Last updated:** 2026-12-13 by Codex
+- **Current focus:** **Claude for Open Source readiness & pre-launch truthfulness** — eligibility audit, security-truth remediation, public metadata cleanup, release automation, dependency checks, and source-system evidence collection are complete in the working tree; next work is publishing and verifying the first real release plus controlled desktop SSH/SFTP evidence.
 - **Decision in force:** expand to the v0.2 cockpit *before* public launch (owner's call);
   timebox it. Merge is open-source-first: reimplement Cosmic, install RDM+Cursor.
 
 ---
 
 ## ✅ DONE
+
+- **Claude for Open Source Program Eligibility Audit — DONE (Codex, 2026-12-13).** Added [`docs/CLAUDE_FOR_OPEN_SOURCE_AUDIT.md`](CLAUDE_FOR_OPEN_SOURCE_AUDIT.md) with current program criteria, repository evidence, application posture, P0 blockers, and an honest release/community plan. Snapshot: public repo, 40 commits/one local author/zero tags, no GitHub-visible PRs or releases, unprotected `main`, and no published Scorecard result. Code graph check found 1,894 nodes and 4,399 edges with no dangling/collapsed edges. The previously observed production `zod` audit finding is clean in the current lockfile; the new security workflow keeps that check repeatable.
+
+- **Security-truth fallback remediation — DONE & VERIFIED (Codex, 2026-12-13).** Removed fabricated
+  remediation success after failed `agent_approve` IPC, including local finding resolution; the
+  UI now accepts only backend-confirmed execution statuses and backend-returned finding updates.
+  Removed fabricated vault secrets and local delete-on-error behavior; vault IPC failures render
+  an explicit Unavailable state with no secret output or copy path. Offline security findings are
+  explicitly labeled `OFFLINE FALLBACK (DEMO DATA)`. Added `securityTruth.test.ts` with 3 tests.
+  Verification: `npm test` 3/3 passed; `src-ui npm run build` green; `cargo fmt --all -- --check`,
+  `cargo clippy --workspace -- -D warnings`, and `cargo test --workspace` all pass.
+
+- **Public repository metadata cleanup — DONE & VERIFIED (Codex, 2026-12-13).** Updated README CI,
+  clone, Rust, and Tauri links; contribution setup; GitHub issue contact links; launch templates;
+  pre-launch checklist; and current Tauri convention docs to target the actual public repository
+  `rahulmotvani0-sketch/DEVSECOPS-AI-WORKSPACE` and Tauri v2. Removed the unverified Rust 1.78+
+  minimum claim. Historical migration notes remain labeled as historical. Verification: stale
+  current-doc reference scan clean; `git diff --check` clean; full Rust and UI verification green.
 
 - **Panel Maximize/Minimize Controls & Hover/Double-Click Resizing — DONE & VERIFIED (Antigravity, 2026-10-01)**.
   - **1-Click Panel Maximize/Minimize**: Added explicit Maximize/Minimize toggle buttons (`Maximize2` / `Minimize2` icons) to panel headers in [`DevSecOpsSecurityView.tsx`](file:///home/rahul/PROJECT'S/DEVSECOPS%20AI%20WORKSPACE/src-ui/src/components/DevSecOpsSecurityView.tsx) and [`InfrastructureIaCView.tsx`](file:///home/rahul/PROJECT'S/DEVSECOPS%20AI%20WORKSPACE/src-ui/src/components/InfrastructureIaCView.tsx), allowing 1-click full-screen expansion of Findings List, IaC List, or Deep Inspectors.
@@ -731,6 +749,9 @@ top of each section.
 ## 🚧 IN PROGRESS
 
 - **Pre-Launch Hygiene & Verification**: Pre-launch git history secret audit complete (zero leaked credentials across history); full Rust + React UI verification loop green; next up: optional manual click-through on live SSH bastion target (Antigravity, 2026-09-29).
+- **First real release and controlled runtime evidence**: Publish only after the tagged Linux release workflow produces verified bundles/checksums, then run the desktop SSH/SFTP and host-key trust lab click-through; files: `.github/workflows/release.yml`, `docs/RELEASE_READINESS.md`, `docs/PROJECT_STATE.md`; agent: Codex (2026-12-13). Stopped here: local implementation and verification are complete (`cargo audit` zero vulnerabilities, npm production audit clean, full Rust/UI gates green, GitHub API snapshot collected); next: push the working tree, observe public CI, create the matching tag only after review, and perform the controlled desktop runtime verification.
+
+- **Release and community evidence foundation — DONE (Codex, 2026-12-13).** Added full-workspace desktop CI, Dependabot, dependency security checks, OpenSSF Scorecard workflow, tag-driven Linux packaging with SHA256SUMS, CODEOWNERS, Code of Conduct, monthly source-system community evidence collection, `CHANGELOG.md`, and readiness/evidence ledgers. Updated direct Rust dependencies (`rusqlite`, `kube`, `k8s-openapi`, `russh`, and `ssh-key`) and lockfile transitive versions to remove actionable Rust advisories; `cargo audit` now exits cleanly with warnings only for unmaintained/yanked dependencies. The live GitHub API snapshot honestly records zero published releases, zero merged PRs, zero open issues, zero observed external contributors, and zero release-asset downloads; no adoption or eligibility metric was invented. Local verification: `npm audit --omit=dev --audit-level=high` reports no vulnerabilities; `cargo audit` reports zero vulnerabilities; `git ls-files` confirms `Cargo.lock` is tracked and no installers are tracked; high-signal history scan found only synthetic fixtures/examples; UI and Rust gates remain green.
 
 
 ## ⏭️ NEXT UP (claimable)
@@ -756,8 +777,13 @@ top of each section.
 6. ~~**Install WebKit 4.0 dev packages.**~~ **Obsoleted** by the Tauri v2 upgrade 2026-09-19.
 7. ~~**`airlock-conn` follow-ups:** SFTP subsystem + persisted known-hosts (SSH host-key
    pinning), SSH private-key auth.~~ **DONE** 2026-09-19 (see DONE entry).
-8. Pre-launch (when v0.2 slice is demo-ready): secret-scan git history, create the
-   `airlock-dev/airlock` GitHub repo, record the demo GIF. See `docs/PRE_LAUNCH_CHECKLIST.md`.
+8. Pre-launch: run a dedicated secret scanner before the first release, record the demo GIF, and
+   keep the current public repository links synchronized. See `docs/PRE_LAUNCH_CHECKLIST.md`.
+9. **Claude OSS readiness:** keep `docs/WIRING_AUDIT.md` and the security-truth regression tests
+   current; public metadata and fake-success/fake-secret P0s are resolved.
+10. Build genuine external evidence: publish a verified tagged release, support real users, and
+   welcome/respond to outside contributors. Measure downloads, dependents, merged PRs, and
+   external contributors from source systems before applying.
 
 ## ⛔ BLOCKERS / OPEN QUESTIONS
 
@@ -775,10 +801,30 @@ top of each section.
   "the guard was wrong" means the code behind it is untested. Given that unblocking the terminal
   surfaced 3 real bugs, **expect the same here**: probe/trust a host key and browse SFTP against a
   live SSH target before trusting any of it.
-- GitHub repo/org not created yet — README badges point to `airlock-dev/airlock` (will 404).
-- Git history not secret-scanned yet — must happen before the repo goes public.
+- **Public repository hygiene:** links and README runtime metadata are corrected; GitHub still has
+  no tagged release or visible PR history for this repo. The release workflow and evidence ledgers
+  are ready, but their first public runs are still pending.
+- **Dependency/security automation:** local npm production audit is clean; the scheduled GitHub
+  security workflow and a dedicated history scanner still need to run on the public repository.
 
 ## 🧭 DECISION LOG (append-only, newest first)
+
+- 2026-12-13 — **Security UI must fail closed on IPC errors (Codex).** A human approval token or
+  cached UI state is not evidence of backend execution. Remediation success and finding resolution
+  require backend confirmation; vault failures must expose availability state only and never create,
+  reveal, copy, or locally delete secret records.
+
+- 2026-12-13 — **Public metadata must describe the actual repository and runtime (Codex).** Updated
+  links to the current public GitHub repository, changed the README badge to Tauri v2, and removed
+  the unverified Rust 1.78 minimum claim. Historical migration notes remain historical rather than
+  being rewritten as if they were current state.
+
+- 2026-12-13 — **Community evidence must come from source systems (Codex).** Local commit counts,
+  candidate issues, synthetic users, and planned downloads are not adoption evidence. The monthly
+  collector records GitHub API observations and explicitly preserves zeroes; it cannot establish
+  activity in other repositories, registries, or private communities.
+
+- 2026-12-13 — **Do not modify Airlock merely to manufacture Claude for Open Source eligibility (Codex).** The program's thresholds measure real ecosystem impact—dependents/downloads, recognized contribution, merged PRs, external contributors, or OpenSSF criticality. Product work should first make the public project truthful and secure, then create genuine adoption and contribution evidence. A stretch application is acceptable under Anthropic's “doesn't quite fit” invitation only when it links real evidence and clearly states current limitations.
 
 - 2026-09-25 — **Verify GUI work by reading captured images, not OCR; and treat a wrongly-gated
   code path as untested code (Claude Code).**
