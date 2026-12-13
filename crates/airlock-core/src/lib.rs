@@ -236,7 +236,7 @@ mod tests {
 
     #[test]
     fn test_credential_vault_reference_isolation() {
-        let vault = credentials::CredentialVault::new("test-vault");
+        let vault = credentials::CredentialVault::new_in_memory("test-vault");
         let secret = "super-secret-aws-key-98765";
 
         let cred_ref = vault.store_secret("aws-eks", secret).unwrap();
