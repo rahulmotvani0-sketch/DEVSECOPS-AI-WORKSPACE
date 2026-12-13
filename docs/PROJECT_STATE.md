@@ -9,6 +9,15 @@ top of each section.
 - **Decision in force:** expand to the v0.2 cockpit *before* public launch (owner's call);
   timebox it. Merge is open-source-first: reimplement Cosmic, install RDM+Cursor.
 
+## 🔄 IN PROGRESS
+
+- **Controlled clean-machine runtime evidence — STOPPED HERE (Codex, 2026-12-13).** The public
+  `v0.1.0` release, checksums, CI/security/Scorecard gates, and protected `main` are complete.
+  Next step is to run the published `.deb` or `.AppImage` on a clean Linux machine and click
+  through terminal, security remediation, vault-unavailable, and SSH/SFTP host-key trust flows.
+  **Blocker/access needed:** a disposable SSH/SFTP lab target (hostname/IP, port, username, and
+  a safe test key or password) plus permission to use it; do not send production credentials.
+
 ---
 
 ## ✅ DONE
